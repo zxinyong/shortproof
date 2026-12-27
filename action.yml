@@ -1,0 +1,40 @@
+name: shortproof
+description: Proofread a finished short video. Stops the job when something is wrong, and says how to repair it.
+branding:
+  icon: film
+  color: orange
+inputs:
+  video:
+    description: The finished file, or a pattern such as out/*.mp4
+    required: true
+  platform:
+    description: youtube, tiktok, instagram, several of them with a space between, or all
+    default: all
+  strict:
+    description: "true: stop for things to look at, too"
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Get ffmpeg
+      shell: bash
+      run: |
+        if ! command -v ffmpeg > /dev/null; then
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -q && sudo apt-get install -yq ffmpeg; else brew install ffmpeg; fi
+        fi
+    - name: Check the video
+      shell: bash
+      env:
+        VIDEO: ${{ inputs.video }}
+        PLATFORM: ${{ inputs.platform }}
+        STRICT: ${{ inputs.strict }}
+        PYTHONPATH: ${{ github.action_path }}/src
+      run: |
+        options=()
+        for name in $PLATFORM; do options+=(--platform "$name"); done
+        if [ "$STRICT" = true ]; then options+=(--strict); fi
+        code=0
+        python3 -m shortproof "${options[@]}" -- "$VIDEO" > "$RUNNER_TEMP/shortproof.txt" 2>&1 || code=$?
+        cat "$RUNNER_TEMP/shortproof.txt"
+        { echo '```text'; cat "$RUNNER_TEMP/shortproof.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        exit $code
