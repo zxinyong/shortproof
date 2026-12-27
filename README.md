@@ -64,7 +64,7 @@ When a workflow renders your videos, this stops a broken one before it is upload
 - uses: zxinyong/shortproof@v0.1.0
   with:
     video: out/*.mp4
-- uses: actions/upload-artifact@v4   # keeps the contact sheets, so you can look at them
+- uses: actions/upload-artifact@v6   # keeps the contact sheets, so you can look at them
   if: always()
   with:
     name: contact-sheets
