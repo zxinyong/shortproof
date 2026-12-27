@@ -12,13 +12,15 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python: ["3.9", "3.12", "3.14"]
+        python: ["3.12", "3.14"]
         include:
+          - os: ubuntu-24.04   # the newest Ubuntu has no Python 3.9
+            python: "3.9"
           - os: macos-latest
             python: "3.12"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - name: Install ffmpeg
@@ -32,7 +34,7 @@ jobs:
   action:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: A file that isn't there (this also gets ffmpeg)
         id: missing
         continue-on-error: true
