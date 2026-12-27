@@ -1,0 +1,58 @@
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.9", "3.12", "3.14"]
+        include:
+          - os: macos-latest
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install ffmpeg
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get update -q && sudo apt-get install -yq ffmpeg; else brew install ffmpeg; fi
+          ffmpeg -version | head -1
+      - run: pip install .
+      - run: shortproof --version
+      - run: python -m unittest -v
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: A file that isn't there (this also gets ffmpeg)
+        id: missing
+        continue-on-error: true
+        uses: ./
+        with:
+          video: nothing-here.mp4
+      - name: Make a good clip and one with the sound in one ear
+        run: |
+          mkdir good bad
+          PYTHONPATH=src:. python3 -c "from tests.clips import make; make('good', 'a good clip.mp4'); make('bad', 'one-ear.mp4', af='pan=stereo|c0=c0|c1=0*c1')"
+      - name: The good clip passes
+        uses: ./
+        with:
+          video: good/*.mp4
+          platform: youtube tiktok
+      - name: The broken clip stops the job
+        id: broken
+        continue-on-error: true
+        uses: ./
+        with:
+          video: bad/*.mp4
+      - if: steps.missing.outcome != 'failure' || steps.broken.outcome != 'failure'
+        run: echo "The action let something through"; exit 1
